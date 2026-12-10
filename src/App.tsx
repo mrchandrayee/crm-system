@@ -12,7 +12,6 @@ import {
   Container,
   Divider,
   IconButton,
-  InputAdornment,
   LinearProgress,
   Snackbar,
   Stack,
@@ -24,7 +23,6 @@ import {
 import Grid from '@mui/material/Grid';
 import {
   AddRounded,
-  AnalyticsRounded,
   ArrowDownwardRounded,
   ArrowUpwardRounded,
   AutorenewRounded,
@@ -32,15 +30,11 @@ import {
   CalendarMonthRounded,
   CheckCircleRounded,
   CloseRounded,
-  DeleteOutlineRounded,
-  EditOutlined,
   GroupsRounded,
   InsightsRounded,
-  MailOutlineRounded,
   PeopleAltRounded,
   PersonAddAlt1Rounded,
   RefreshRounded,
-  SearchRounded,
   TrendingUpRounded,
   WarningAmberRounded,
 } from '@mui/icons-material';
