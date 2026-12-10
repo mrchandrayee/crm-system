@@ -37,6 +37,12 @@ const readLocal = (): Client[] => {
   return initial;
 };
 
+export const resetDemoData = async (): Promise<Client[]> => {
+  const fresh = seedClients();
+  writeLocal(fresh);
+  return fresh;
+};
+
 const writeLocal = (clients: Client[]) => {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(clients, null, 2));
 };
