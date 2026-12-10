@@ -148,8 +148,8 @@ export const ClientList: React.FC<ClientListProps> = ({ onEditClient }) => {
                   <TableCell sx={{ color: '#667085', fontSize: 11 }}>{displayDate(client.lastInteraction)}</TableCell>
                   <TableCell align="right">
                     <Stack direction="row" spacing={0.2} justifyContent="flex-end">
-                      <Tooltip title="Edit client"><IconButton size="small" onClick={() => onEditClient(client)} sx={{ color: '#315FEA' }}><EditOutlined sx={{ fontSize: 17 }} /></IconButton></Tooltip>
-                      <Tooltip title="Delete client"><IconButton size="small" onClick={() => void handleDelete(client.id)} sx={{ color: '#D6535A' }}><DeleteOutlineRounded sx={{ fontSize: 18 }} /></IconButton></Tooltip>
+                      <Tooltip title="Edit client" children={<IconButton aria-label="Edit client" size="small" onClick={() => onEditClient(client)} sx={{ color: '#315FEA' }}><EditOutlined sx={{ fontSize: 17 }} /></IconButton>} />
+                      <Tooltip title="Delete client" children={<IconButton aria-label="Delete client" size="small" onClick={() => void handleDelete(client.id)} sx={{ color: '#D6535A' }}><DeleteOutlineRounded sx={{ fontSize: 18 }} /></IconButton>} />
                     </Stack>
                   </TableCell>
                 </TableRow>
