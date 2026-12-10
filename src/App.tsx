@@ -404,21 +404,7 @@ function App() {
                 <Typography sx={{ color: palette.ink, fontWeight: 780, fontSize: 17 }}>Client directory</Typography>
                 <Typography sx={{ color: palette.muted, fontSize: 12, mt: 0.4 }}>Search, filter and manage your customer relationships.</Typography>
               </Box>
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-                <TextField
-                  size="small"
-                  placeholder="Search clients, companies..."
-                  value={search}
-                  onChange={event => setSearch(event.target.value)}
-                  InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded sx={{ color: palette.muted, fontSize: 19 }} /></InputAdornment> }}
-                  sx={{ minWidth: { sm: 245 }, '& .MuiOutlinedInput-root': { borderRadius: 2, bgcolor: '#FBFCFE' } }}
-                />
-                <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
-                  {['all', 'active', 'potential', 'inactive'].map(status => (
-                    <Chip key={status} label={status === 'all' ? 'All' : status[0].toUpperCase() + status.slice(1)} clickable onClick={() => setStatusFilter(status)} color={statusFilter === status ? 'primary' : 'default'} variant={statusFilter === status ? 'filled' : 'outlined'} sx={{ fontWeight: 650, textTransform: 'capitalize' }} />
-                  ))}
-                </Stack>
-              </Stack>
+              <Typography sx={{ fontSize: 12, color: palette.muted }}>Live client records</Typography>
             </Stack>
           </Box>
           <Divider sx={{ borderColor: palette.border }} />
