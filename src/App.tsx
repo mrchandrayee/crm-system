@@ -2,6 +2,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   AppBar,
+  Drawer,
+  List,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  useMediaQuery,
   Avatar,
   Box,
   Button,
@@ -35,6 +41,10 @@ import {
   CheckCircleRounded,
   CloseRounded,
   GroupsRounded,
+  DashboardRounded,
+  MenuRounded,
+  PeopleAltRounded as PeopleNavigationRounded,
+  RestartAltRounded,
   InsightsRounded,
   PeopleAltRounded,
   PersonAddAlt1Rounded,
@@ -45,7 +55,7 @@ import {
 import { ClientList } from './components/ClientList';
 import { ClientForm } from './components/ClientForm';
 import { Client, ClientFormData } from './types/client';
-import { apiService } from './services/api';
+import { apiService, resetDemoData } from './services/api';
 
 type Notice = { message: string; type: 'success' | 'error' | 'info' };
 
@@ -222,6 +232,9 @@ function App() {
   const [notification, setNotification] = useState<Notice | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [activeView, setActiveView] = useState<'overview' | 'clients'>('overview');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const isDesktop = useMediaQuery('(min-width: 900px)');
   const importRef = useRef<HTMLInputElement>(null);
 
   const loadClients = async () => {
@@ -395,17 +408,91 @@ function App() {
     }
   };
 
-  return (
-    <Box sx={{ minHeight: '100vh', bgcolor: palette.canvas, color: palette.ink }}>
-      <AppBar position="sticky" elevation={0} sx={{ bgcolor: '#FFFFFF', color: palette.ink, borderBottom: `1px solid ${palette.border}` }}>
-        <Toolbar sx={{ minHeight: '72px !important', px: { xs: 2, md: 4 } }}>
-          <Stack direction="row" spacing={1.5} alignItems="center" sx={{ flexGrow: 1 }}>
-            <Box sx={{ width: 40, height: 40, borderRadius: 2.5, bgcolor: palette.blue, display: 'grid', placeItems: 'center', color: 'white' }}><GroupsRounded /></Box>
-            <Box>
-              <Typography sx={{ fontWeight: 800, fontSize: 17, letterSpacing: -0.4, lineHeight: 1.1 }}>Orbit CRM</Typography>
-              <Typography sx={{ fontSize: 11, color: palette.muted, mt: 0.3 }}>Client relationship workspace</Typography>
+  const drawerWidth = 250;
+  const navItems = [
+    { id: 'overview' as const, label: 'Overview', icon: <DashboardRounded /> },
+    { id: 'clients' as const, label: 'Clients', icon: <PeopleNavigationRounded /> },
+  ];
+  const navigateTo = (view: 'overview' | 'clients') => {
+    setActiveView(view);
+    setMobileNavOpen(false);
+    if (view === 'clients') {
+      window.setTimeout(() => document.getElementById('client-directory')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+  const handleResetDemo = async () => {
+    if (!apiService.isDemoMode) return;
+    if (!window.confirm('Reset this browser\'s demo workspace to the original sample clients? Your locally edited demo records will be replaced.')) return;
+    try {
+      await resetDemoData();
+      await loadClients();
+      setNotification({ message: 'Demo workspace has been reset to sample data.', type: 'success' });
+    } catch {
+      setNotification({ message: 'Could not reset demo data in this browser.', type: 'error' });
+    }
+  };
+
+  const sidebar = (
+    <Box sx={{ width: drawerWidth, height: '100%', display: 'flex', flexDirection: 'column', bgcolor: '#101828', color: '#FFFFFF' }}>
+      <Stack direction="row" spacing={1.4} alignItems="center" sx={{ px: 2.5, py: 2.5, minHeight: 76 }}>
+        <Box sx={{ width: 38, height: 38, borderRadius: 2.2, bgcolor: '#315FEA', display: 'grid', placeItems: 'center', color: 'white' }}><GroupsRounded /></Box>
+        <Box>
+          <Typography sx={{ color: '#FFFFFF', fontWeight: 800, fontSize: 16, letterSpacing: -0.4 }}>Orbit CRM</Typography>
+          <Typography sx={{ color: '#98A2B3', fontSize: 10, mt: 0.2 }}>CLIENT WORKSPACE</Typography>
+        </Box>
+      </Stack>
+      <Divider sx={{ borderColor: 'rgba(255,255,255,.09)' }} />
+      <Box sx={{ px: 2.2, pt: 2.6, pb: 0.8 }}>
+        <Typography sx={{ color: '#667085', fontSize: 10, fontWeight: 800, letterSpacing: 1.1 }}>WORKSPACE</Typography>
+      </Box>
+      <List sx={{ px: 1.3, py: 0.5 }}>
+        {navItems.map(item => (
+          <ListItemButton key={item.id} selected={activeView === item.id} onClick={() => navigateTo(item.id)} sx={{
+            borderRadius: 2, mb: 0.5, minHeight: 44, color: activeView === item.id ? '#FFFFFF' : '#B8C1D1',
+            '& .MuiListItemIcon-root': { color: 'inherit', minWidth: 36 },
+            '&.Mui-selected': { bgcolor: 'rgba(75,112,242,.22)', color: '#FFFFFF' },
+            '&.Mui-selected:hover': { bgcolor: 'rgba(75,112,242,.3)' },
+            '&:hover': { bgcolor: 'rgba(255,255,255,.06)' },
+          }}>
+            <ListItemIcon>{item.icon}</ListItemIcon>
+            <ListItemText primary={item.label} primaryTypographyProps={{ fontSize: 13, fontWeight: activeView === item.id ? 750 : 550 }} />
+            {item.id === 'clients' && <Chip size="small" label={clients.length} sx={{ height: 21, bgcolor: 'rgba(255,255,255,.09)', color: '#D0D5DD', fontSize: 10, fontWeight: 700 }} />}
+          </ListItemButton>
+        ))}
+      </List>
+      <Box sx={{ mt: 'auto', p: 2 }}>
+        <Box sx={{ p: 1.7, borderRadius: 2.5, bgcolor: 'rgba(255,255,255,.055)', border: '1px solid rgba(255,255,255,.08)' }}>
+          <Stack direction="row" alignItems="center" spacing={1}>
+            <Avatar sx={{ width: 30, height: 30, bgcolor: '#344D9A', fontSize: 11, fontWeight: 800 }}>OR</Avatar>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography sx={{ color: '#F2F4F7', fontSize: 11, fontWeight: 750 }}>Workspace owner</Typography>
+              <Typography sx={{ color: '#98A2B3', fontSize: 10 }}>Local browser profile</Typography>
             </Box>
           </Stack>
+          <Chip size="small" label={apiService.isDemoMode ? 'DEMO MODE' : 'API CONNECTED'} sx={{ mt: 1.5, bgcolor: apiService.isDemoMode ? 'rgba(242,180,75,.14)' : 'rgba(18,183,106,.14)', color: apiService.isDemoMode ? '#F6C978' : '#6CE9A6', fontWeight: 800, fontSize: 9, letterSpacing: .6 }} />
+        </Box>
+        <Typography sx={{ color: '#667085', fontSize: 10, mt: 1.8, px: .3 }}>Orbit CRM · v0.1.0</Typography>
+      </Box>
+    </Box>
+  );
+
+  return (
+    <Box sx={{ minHeight: '100vh', bgcolor: palette.canvas, color: palette.ink, display: 'flex' }}>
+      {isDesktop ? (
+        <Box sx={{ width: drawerWidth, flexShrink: 0, position: 'fixed', inset: '0 auto 0 0', zIndex: 1200 }}>{sidebar}</Box>
+      ) : (
+        <Drawer open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} PaperProps={{ sx: { bgcolor: '#101828', border: 0 } }}>{sidebar}</Drawer>
+      )}
+      <Box sx={{ minWidth: 0, flex: 1, ml: { xs: 0, md: `${drawerWidth}px` } }}>
+      <AppBar position="sticky" elevation={0} sx={{ bgcolor: '#FFFFFF', color: palette.ink, borderBottom: `1px solid ${palette.border}` }}>
+        <Toolbar sx={{ minHeight: '72px !important', px: { xs: 2, md: 3 } }}>
+          {!isDesktop && <IconButton aria-label="Open navigation" onClick={() => setMobileNavOpen(true)} sx={{ mr: 1, border: `1px solid ${palette.border}`, borderRadius: 2 }}><MenuRounded /></IconButton>}
+          <Box sx={{ flexGrow: 1 }}>
+            <Typography sx={{ fontWeight: 800, fontSize: 15, letterSpacing: -0.3 }}>{activeView === 'overview' ? 'Overview' : 'Clients'}</Typography>
+            <Typography sx={{ fontSize: 11, color: palette.muted, mt: 0.2 }}>Client relationship workspace</Typography>
+          </Box>
           {apiService.isDemoMode && (
             <>
               <input ref={importRef} hidden type="file" accept=".json,.csv,application/json,text/csv" onChange={importFile} />
@@ -419,7 +506,7 @@ function App() {
         </Toolbar>
       </AppBar>
 
-      <Container maxWidth="xl" sx={{ py: { xs: 2.5, md: 4 }, px: { xs: 2, md: 4 } }}>
+      <Container maxWidth="xl" sx={{ py: { xs: 2.5, md: 3.5 }, px: { xs: 2, md: 3.5 } }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'flex-start', sm: 'center' }} spacing={2} sx={{ mb: 3 }}>
           <Box>
             <Typography sx={{ fontSize: { xs: 25, md: 30 }, fontWeight: 800, letterSpacing: -1, color: palette.ink }}>Overview</Typography>
@@ -433,7 +520,7 @@ function App() {
 
         {loadError && <Alert severity="warning" action={<Button color="inherit" size="small" onClick={() => void loadClients()}>Retry</Button>} sx={{ mb: 2, borderRadius: 2 }}>{loadError}</Alert>}
 
-        <Grid container spacing={2}>
+        {activeView === 'overview' && <Grid container spacing={2}>
           <Grid item xs={12} sm={6} lg={3}>
             <MetricCard title="Total clients" value={stats.total} caption="All client records in your workspace" icon={<PeopleAltRounded />} tone={palette.blue} progress={100} />
           </Grid>
@@ -490,13 +577,13 @@ function App() {
               </CardContent>
             </Card>
           </Grid>
-        </Grid>
+        </Grid>}
 
-        <Card elevation={0} sx={{ mt: 2.5, border: `1px solid ${palette.border}`, borderRadius: 3, overflow: 'hidden' }}>
+        <Card id="client-directory" elevation={0} sx={{ mt: activeView === 'overview' ? 2.5 : 0, border: `1px solid ${palette.border}`, borderRadius: 3, overflow: 'hidden' }}>
           <Box sx={{ p: { xs: 2, md: 2.7 } }}>
             <Stack direction={{ xs: 'column', md: 'row' }} alignItems={{ xs: 'stretch', md: 'center' }} justifyContent="space-between" spacing={1.8}>
               <Box>
-                <Typography sx={{ color: palette.ink, fontWeight: 780, fontSize: 17 }}>Client directory</Typography>
+                <Typography sx={{ color: palette.ink, fontWeight: 780, fontSize: 17 }}>{activeView === 'clients' ? 'All clients' : 'Client directory'}</Typography>
                 <Typography sx={{ color: palette.muted, fontSize: 12, mt: 0.4 }}>Search, filter and manage your customer relationships.</Typography>
               </Box>
               <Typography sx={{ fontSize: 12, color: palette.muted }}>Live client records</Typography>
@@ -526,16 +613,17 @@ function App() {
           </Stack>
         </Card>
 
-        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 3, pb: 1 }}>
+        {activeView === 'overview' && <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 3, pb: 1 }}>
           <Typography sx={{ color: palette.muted, fontSize: 11 }}>Orbit CRM · Client intelligence dashboard</Typography>
           <Typography sx={{ color: palette.muted, fontSize: 11 }}>Data is calculated from your saved client records.</Typography>
-        </Stack>
+        </Stack>}
       </Container>
 
       <ClientForm open={isFormOpen} onClose={closeForm} onSubmit={selectedClient ? handleUpdate : handleCreate} initialData={selectedClient} />
       <Snackbar open={!!notification} autoHideDuration={4500} onClose={() => setNotification(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}>
         {notification ? <Alert severity={notification.type} onClose={() => setNotification(null)} sx={{ width: '100%' }}>{notification.message}</Alert> : undefined}
       </Snackbar>
+      </Box>
     </Box>
   );
 }
