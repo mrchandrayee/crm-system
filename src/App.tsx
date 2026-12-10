@@ -409,12 +409,12 @@ function App() {
           {apiService.isDemoMode && (
             <>
               <input ref={importRef} hidden type="file" accept=".json,.csv,application/json,text/csv" onChange={importFile} />
-              <Tooltip title="Import JSON backup or Excel CSV"><IconButton onClick={() => importRef.current?.click()} sx={{ mr: 0.5, border: `1px solid ${palette.border}`, borderRadius: 2 }}><UploadFileRounded /></IconButton></Tooltip>
-              <Tooltip title="Download JSON backup"><IconButton onClick={() => void exportJson()} sx={{ mr: 0.5, border: `1px solid ${palette.border}`, borderRadius: 2 }}><DataObjectRounded /></IconButton></Tooltip>
-              <Tooltip title="Export Excel-compatible CSV"><IconButton onClick={() => void exportExcel()} sx={{ mr: 1, border: `1px solid ${palette.border}`, borderRadius: 2 }}><TableViewRounded /></IconButton></Tooltip>
+              <Tooltip title="Import JSON backup or Excel CSV" children={<IconButton aria-label="Import JSON backup or Excel CSV" onClick={() => importRef.current?.click()} sx={{ mr: 0.5, border: `1px solid ${palette.border}`, borderRadius: 2 }}><UploadFileRounded /></IconButton>} />
+              <Tooltip title="Download JSON backup" children={<IconButton aria-label="Download JSON backup" onClick={() => void exportJson()} sx={{ mr: 0.5, border: `1px solid ${palette.border}`, borderRadius: 2 }}><DataObjectRounded /></IconButton>} />
+              <Tooltip title="Export Excel-compatible CSV" children={<IconButton aria-label="Export Excel-compatible CSV" onClick={() => void exportExcel()} sx={{ mr: 1, border: `1px solid ${palette.border}`, borderRadius: 2 }}><TableViewRounded /></IconButton>} />
             </>
           )}
-          <Tooltip title="Refresh dashboard"><IconButton onClick={() => void loadClients()} sx={{ mr: 1, border: `1px solid ${palette.border}`, borderRadius: 2 }}><RefreshRounded /></IconButton></Tooltip>
+          <Tooltip title="Refresh dashboard" children={<IconButton aria-label="Refresh dashboard" onClick={() => void loadClients()} sx={{ mr: 1, border: `1px solid ${palette.border}`, borderRadius: 2 }}><RefreshRounded /></IconButton>} />
           <Button variant="contained" disableElevation startIcon={<AddRounded />} onClick={openCreate} sx={{ borderRadius: 2.3, textTransform: 'none', fontWeight: 700, bgcolor: palette.blue, px: 2.2, py: 1.1, '&:hover': { bgcolor: '#244DD0' } }}>Add client</Button>
         </Toolbar>
       </AppBar>
