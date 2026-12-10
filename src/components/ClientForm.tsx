@@ -120,7 +120,7 @@ export const ClientForm: React.FC<ClientFormProps> = ({ open, onClose, onSubmit,
             </Grid>
             <Grid item xs={12}>
               <FormControl fullWidth sx={fieldSx}>
-                <InputLabel id="client-status-label">Relationship status</InputLabel>
+                <InputLabel id="client-status-label" children="Relationship status" />
                 <Select labelId="client-status-label" label="Relationship status" value={formData.status} onChange={updateStatus}>
                   <MenuItem value="active">Active</MenuItem>
                   <MenuItem value="potential">Potential</MenuItem>
