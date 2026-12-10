@@ -41,9 +41,7 @@ const writeLocal = (clients: Client[]) => {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(clients, null, 2));
 };
 
-const makeId = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto
-  ? crypto.randomUUID()
-  : `client-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+const makeId = () => `client-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 const localApi = {
   async getClients(): Promise<Client[]> {
