@@ -34,7 +34,6 @@ jobs:
         run: npm run build
         env:
           CI: false
-          PUBLIC_URL: /crm-system
           REACT_APP_API_URL: ${{ vars.REACT_APP_API_URL }}
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
