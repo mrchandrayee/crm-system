@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   AppBar,
@@ -23,6 +23,10 @@ import {
 import Grid from '@mui/material/Grid';
 import {
   AddRounded,
+  DownloadRounded,
+  UploadFileRounded,
+  DataObjectRounded,
+  TableViewRounded,
   ArrowDownwardRounded,
   ArrowUpwardRounded,
   AutorenewRounded,
@@ -218,6 +222,7 @@ function App() {
   const [notification, setNotification] = useState<Notice | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const importRef = useRef<HTMLInputElement>(null);
 
   const loadClients = async () => {
     setLoading(true);
@@ -302,6 +307,94 @@ function App() {
     return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
   }).length;
 
+  const downloadFile = (filename: string, content: string, mime: string) => {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportJson = async () => {
+    const data = await apiService.exportAll();
+    downloadFile('orbit-crm-backup.json', JSON.stringify({ exportedAt: new Date().toISOString(), clients: data }, null, 2), 'application/json');
+    setNotification({ message: 'JSON backup downloaded.', type: 'success' });
+  };
+
+  const csvCell = (value: unknown) => '"' + String(value ?? '').replace(/"/g, '""') + '"';
+  const exportExcel = async () => {
+    const data = await apiService.exportAll();
+    const columns: (keyof Client)[] = ['id','firstName','lastName','email','phone','company','status','notes','lastInteraction','createdAt','updatedAt'];
+    const csv = [columns.join(','), ...data.map(client => columns.map(key => csvCell(client[key])).join(','))].join('\r\n');
+    downloadFile('orbit-crm-clients-excel.csv', '\\uFEFF' + csv, 'text/csv;charset=utf-8');
+    setNotification({ message: 'Excel-compatible client sheet downloaded.', type: 'success' });
+  };
+
+  const parseCsv = (source: string): string[][] => {
+    const rows: string[][] = [];
+    let row: string[] = [];
+    let cell = '';
+    let quoted = false;
+    for (let i = 0; i < source.length; i += 1) {
+      const char = source[i];
+      if (char === '"' && quoted && source[i + 1] === '"') { cell += '"'; i += 1; }
+      else if (char === '"') quoted = !quoted;
+      else if (char === ',' && !quoted) { row.push(cell); cell = ''; }
+      else if ((char === '\\n' || char === '\\r') && !quoted) {
+        if (char === '\\r' && source[i + 1] === '\\n') i += 1;
+        row.push(cell); rows.push(row); row = []; cell = '';
+      } else cell += char;
+    }
+    if (cell.length || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  };
+
+  const importFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const raw = await file.text();
+      let imported: Client[];
+      if (file.name.toLowerCase().endsWith('.json')) {
+        const parsed = JSON.parse(raw);
+        imported = Array.isArray(parsed) ? parsed : parsed.clients;
+      } else {
+        const rows = parseCsv(raw.replace(/^\\uFEFF/, ''));
+        const headers = (rows.shift() || []).map(value => value.trim());
+        imported = rows.filter(row => row.some(Boolean)).map((row, index) => {
+          const item: Record<string, string> = {};
+          headers.forEach((header, column) => { item[header] = row[column] || ''; });
+          const now = new Date().toISOString();
+          return {
+            id: item.id || `import-${Date.now()}-${index}`,
+            firstName: item.firstName || '',
+            lastName: item.lastName || '',
+            email: item.email || '',
+            phone: item.phone || '',
+            company: item.company || '',
+            status: (['active','inactive','potential'].includes(item.status) ? item.status : 'potential') as Client['status'],
+            notes: item.notes || '',
+            lastInteraction: item.lastInteraction || now,
+            createdAt: item.createdAt || now,
+            updatedAt: item.updatedAt || now,
+          };
+        });
+      }
+      if (!Array.isArray(imported) || imported.some(client => !client.firstName || !client.email)) {
+        throw new Error('Invalid file. Each client must include firstName and email.');
+      }
+      await apiService.replaceAll(imported);
+      await loadClients();
+      setNotification({ message: `Imported ${imported.length} client records into this browser.`, type: 'success' });
+    } catch (error) {
+      setNotification({ message: error instanceof Error ? error.message : 'Could not import this file.', type: 'error' });
+    } finally {
+      event.target.value = '';
+    }
+  };
+
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: palette.canvas, color: palette.ink }}>
       <AppBar position="sticky" elevation={0} sx={{ bgcolor: '#FFFFFF', color: palette.ink, borderBottom: `1px solid ${palette.border}` }}>
@@ -313,6 +406,14 @@ function App() {
               <Typography sx={{ fontSize: 11, color: palette.muted, mt: 0.3 }}>Client relationship workspace</Typography>
             </Box>
           </Stack>
+          {apiService.isDemoMode && (
+            <>
+              <input ref={importRef} hidden type="file" accept=".json,.csv,application/json,text/csv" onChange={importFile} />
+              <Tooltip title="Import JSON backup or Excel CSV"><IconButton onClick={() => importRef.current?.click()} sx={{ mr: 0.5, border: `1px solid ${palette.border}`, borderRadius: 2 }}><UploadFileRounded /></IconButton></Tooltip>
+              <Tooltip title="Download JSON backup"><IconButton onClick={() => void exportJson()} sx={{ mr: 0.5, border: `1px solid ${palette.border}`, borderRadius: 2 }}><DataObjectRounded /></IconButton></Tooltip>
+              <Tooltip title="Export Excel-compatible CSV"><IconButton onClick={() => void exportExcel()} sx={{ mr: 1, border: `1px solid ${palette.border}`, borderRadius: 2 }}><TableViewRounded /></IconButton></Tooltip>
+            </>
+          )}
           <Tooltip title="Refresh dashboard"><IconButton onClick={() => void loadClients()} sx={{ mr: 1, border: `1px solid ${palette.border}`, borderRadius: 2 }}><RefreshRounded /></IconButton></Tooltip>
           <Button variant="contained" disableElevation startIcon={<AddRounded />} onClick={openCreate} sx={{ borderRadius: 2.3, textTransform: 'none', fontWeight: 700, bgcolor: palette.blue, px: 2.2, py: 1.1, '&:hover': { bgcolor: '#244DD0' } }}>Add client</Button>
         </Toolbar>
